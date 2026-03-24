@@ -1,45 +1,38 @@
 import streamlit as st
+import requests
 
-st.set_page_config(page_title="OSINT-Arbitrage Engine", layout="wide")
+# Link oficial que geras-te no Make
+MAKE_WEBHOOK_URL = "https://hook.eu1.make.com/kz12eqimbyx2qcp9mtmti8162104kng6"
 
-st.title("🛡️ OSINT-Arbitrage Engine v1.0")
-st.subheader("Gestão de Arbitragem & Cota Social 2026")
+st.set_page_config(page_title="VANTAG Engine v1.2", page_icon="📈")
+st.title("🤖 VANTAG - Arbitrage Intelligence")
 
-# Painel de Controle de Custos
-st.sidebar.header("Parâmetros de Operação")
-tax_rate = st.sidebar.slider("Reserva Fiscal (IVA/IRS)", 0.10, 0.40, 0.23)
-benefits_buffer = st.sidebar.slider("Fundo de Funcionários (Saúde/Férias)", 0.10, 0.50, 0.30)
+# Configurações para o mercado na Alemanha
+st.sidebar.header("Definições")
+taxa_iva = st.sidebar.slider("Impostos (IVA/Taxas)", 0.0, 0.40, 0.19) # 19% é o padrão na Alemanha
 
-col1, col2 = st.columns(2)
+item = st.text_input("📦 Nome do Artigo")
+preco_compra = st.number_input("💶 Preço Compra (€)", min_value=0.0)
+preco_venda = st.number_input("📈 Preço Venda Mercado (€)", min_value=0.0)
 
-with col1:
-    st.header("🛒 Entrada de Campo")
-    item_name = st.text_input("Nome do Item (ex: Carhartt Jacket)")
-    buy_price = st.number_input("Preço de Etiqueta (TK Maxx) €", min_value=0.0, step=1.0)
-    market_price = st.number_input("Preço Real de Mercado (Vinted/eBay) €", min_value=0.0, step=1.0)
-
-with col2:
-    st.header("📊 Análise de Viabilidade")
-    if buy_price > 0 and market_price > 0:
-        # Lógica de Arbitragem
-        platform_fees = market_price * 0.10
-        shipping = 5.0
-        gross_profit = market_price - platform_fees - shipping - buy_price
-        
-        # Divisão da "Pilhagem" de forma Legítima
-        tax_reserve = gross_profit * tax_rate
-        benefits_reserve = gross_profit * benefits_buffer
-        final_rsi = gross_profit - tax_reserve - benefits_reserve
-        
-        # Display de Métricas
-        st.metric("Lucro Líquido (RSI)", f"{final_rsi:.2f} €")
-        st.info(f"🩺 **Fundo de Saúde/Férias:** {benefits_reserve:.2f} €")
-        st.warning(f"🏛️ **Reserva Fiscal:** {tax_reserve:.2f} €")
-        
-        if final_rsi > (buy_price * 0.4):
-            st.success("✅ DECISÃO: COMPRA PRIORITÁRIA")
-        else:
-            st.error("❌ DECISÃO: MARGEM INSUFICIENTE")
-    else:
-        st.write("Aguardando dados para calcular...")
-
+if st.button("ANALISAR E NOTIFICAR HUAWEI"):
+    lucro = preco_venda - preco_compra - (preco_venda * taxa_iva)
+    margem = (lucro / preco_venda) * 100 if preco_venda > 0 else 0
+    
+    status = "✅ VIÁVEL" if lucro > 15 else "❌ MARGEM BAIXA"
+    st.subheader(f"Resultado: {status}")
+    st.metric("Lucro Líquido Est.", f"{lucro:.2f}€", f"{margem:.1f}%")
+    
+    # Enviar para o teu WhatsApp
+    dados = {
+        "item": item, 
+        "lucro": f"{lucro:.2f}€", 
+        "margem": f"{margem:.1f}%",
+        "link_app": "https://vantag-engine.streamlit.app"
+    }
+    
+    try:
+        requests.post(MAKE_WEBHOOK_URL, json=dados)
+        st.success("Dados enviados para o teu WhatsApp!")
+    except:
+        st.error("Erro na ligação ao Make.")
